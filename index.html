@@ -208,7 +208,7 @@
   <p class="hint" id="hint">toca para abrir</p>
 
 <script>
-  const messages = [
+  let messages = [
     "te ves linda hoy",
     "que tengas un buen día",
     "me encanta tu cabello",
@@ -231,11 +231,22 @@
     "hoy también me gustas"
   ];
 
-  const overrides = {
+  let overrides = {
     "2026-11-25": "hoy te ves hermosa",
     "2026-11-28": "me gusta mucho pasar mi tiempo contigo",
     "2026-11-29": "me encanta caminar a tu lado"
   };
+
+  async function fetchRemoteMessages() {
+    try {
+      const url = "messages.json?t=" + Date.now();
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.messages) && data.messages.length) messages = data.messages;
+      if (data.overrides && typeof data.overrides === "object") overrides = data.overrides;
+    } catch {}
+  }
 
   const STORAGE_KEY = "caja_sorpresa_v1";
   const box = document.getElementById("box");
@@ -305,7 +316,8 @@
     message.classList.remove("show");
   }
 
-  function init() {
+  async function init() {
+    await fetchRemoteMessages();
     const state = loadState();
     const today = todayKey();
 
