@@ -269,11 +269,16 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch {}
   }
 
-  function pickMessageForToday(state) {
-    const used = new Set(state.used || []);
-    const available = messages.filter(m => !used.has(m));
-    const pool = available.length ? available : messages;
-    return pool[Math.floor(Math.random() * pool.length)];
+  // Mensaje fijo por fecha: el mismo todo el día aunque no se guarde nada en el navegador
+  function pickMessageForToday() {
+    const d = new Date();
+    const dayNumber = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+    return messages[dayNumber % messages.length];
+  }
+
+  function overrideForToday() {
+    const d = new Date();
+    return overrides[todayKey()] || overrides[d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate()];
   }
 
   function revealMessage(msg, instant = false) {
@@ -288,23 +293,8 @@
   let todaysMessage = null;
 
   function getOrPickTodaysMessage() {
-    const state = loadState();
-    const today = todayKey();
-    const override = overrides[today];
-
-    if (state.date === today && state.message) {
-      if (override && state.message !== override) {
-        saveState({ ...state, message: override });
-        return override;
-      }
-      return state.message;
-    }
-
-    const msg = override || pickMessageForToday(state);
-    const used = state.used || [];
-    used.push(msg);
-    if (used.length > messages.length) used.splice(0, used.length - messages.length);
-    saveState({ date: today, message: msg, used });
+    const msg = overrideForToday() || pickMessageForToday();
+    saveState({ date: todayKey(), message: msg });
     return msg;
   }
 
@@ -325,10 +315,7 @@
     const today = todayKey();
 
     if (state.date === today && state.message) {
-      todaysMessage = overrides[today] || state.message;
-      if (overrides[today] && state.message !== overrides[today]) {
-        saveState({ ...state, message: overrides[today] });
-      }
+      todaysMessage = getOrPickTodaysMessage();
       openBoxVisual(true);
     }
 
