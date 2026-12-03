@@ -154,10 +154,14 @@
     font-size: clamp(18px, 5.2vw, 24px);
     color: #3d4a5c;
     text-align: center;
+    width: max-content;
     max-width: 80%;
     line-height: 1.4;
     transition: opacity 1s ease, transform 1s ease;
     pointer-events: none;
+  }
+  .message.long {
+    font-size: clamp(16px, 4.4vw, 19px);
   }
   .message.show {
     opacity: 1;
@@ -236,7 +240,7 @@
     "2026-11-28": "me gusta mucho pasar mi tiempo contigo",
     "2026-11-29": "me encanta caminar a tu lado",
     "2026-12-01": "te ves muy linda tomando fotos",
-    "2026-12-02": "me encanta como brillas hoy"
+    "2026-12-02": "me encanta poder conocerte cada ves mas, no importa sino todo es de rosas siempre, el poder conocerte es el mejor lujo que puedo tener"
   };
 
   async function fetchRemoteMessages() {
@@ -283,6 +287,7 @@
 
   function revealMessage(msg, instant = false) {
     message.textContent = msg;
+    message.classList.toggle("long", msg.length > 60);
     if (instant) {
       message.classList.add("show");
     } else {
