@@ -197,6 +197,65 @@
   }
   .bell[hidden] { display: none; }
 
+  /* ---- Pergamino ---- */
+  .scroll-wrap {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: center;
+    padding: calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 20px);
+    background: rgba(220, 232, 242, 0.55);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .scroll-wrap.show { opacity: 1; pointer-events: auto; }
+  .scroll {
+    width: min(84vw, 360px);
+    transform: translateY(60px) scale(0.85);
+    transition: transform 0.9s cubic-bezier(.3, 1.3, .5, 1);
+  }
+  .scroll-wrap.show .scroll { transform: none; }
+  .rod {
+    position: relative; z-index: 2;
+    height: 18px; margin: 0 -12px;
+    border-radius: 9px;
+    background: linear-gradient(#d2a979, #9a6b3f 55%, #6e4a2a);
+    box-shadow: 0 5px 10px -4px rgba(80, 50, 20, 0.45);
+  }
+  .rod::before, .rod::after {
+    content: ""; position: absolute; top: 50%;
+    width: 14px; height: 26px; border-radius: 7px;
+    background: linear-gradient(#a8784a, #6a4526);
+    transform: translateY(-50%);
+  }
+  .rod::before { left: -9px; }
+  .rod::after { right: -9px; }
+  .paper {
+    position: relative; margin: -9px 0;
+    max-height: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse at 50% 40%, #fbf3dc 0%, #f1e0b6 65%, #e0c48e 100%);
+    box-shadow: inset 0 0 28px rgba(150, 105, 45, 0.28);
+    transition: max-height 1.8s cubic-bezier(.5, 0, .3, 1) 0.6s;
+  }
+  .scroll-wrap.show .paper { max-height: 72dvh; }
+  .paper-inner {
+    max-height: 72dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 34px 26px 32px;
+    text-align: center; color: #5b4126;
+    opacity: 0; transition: opacity 1.2s ease 2s;
+  }
+  .scroll-wrap.show .paper-inner { opacity: 1; }
+  .paper-title {
+    font-family: "Fraunces", Georgia, serif; font-weight: 400;
+    font-size: clamp(22px, 6.4vw, 28px); margin: 0 0 6px; color: #8a3b2e;
+  }
+  .paper-divider { color: #b0644f; font-size: 14px; margin-bottom: 16px; letter-spacing: 6px; }
+  .paper-text {
+    font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 300;
+    font-size: clamp(16px, 4.5vw, 19px); line-height: 1.6; margin: 0;
+  }
+  .paper-close { margin-top: 22px; font-size: 11px; color: #9c805c; letter-spacing: 0.5px; }
+
   @keyframes breathe {
     0%, 100% { transform: translateY(0); }
     50%      { transform: translateY(-4px); }
@@ -227,6 +286,19 @@
 
   <p class="message" id="message"></p>
   <p class="hint" id="hint">toca para abrir</p>
+
+  <div class="scroll-wrap" id="scrollWrap" aria-hidden="true">
+    <div class="scroll">
+      <div class="rod"></div>
+      <div class="paper"><div class="paper-inner">
+        <h2 class="paper-title" id="paperTitle"></h2>
+        <div class="paper-divider">♡ ♡ ♡</div>
+        <p class="paper-text" id="paperText"></p>
+        <div class="paper-close">toca fuera para cerrar</div>
+      </div></div>
+      <div class="rod"></div>
+    </div>
+  </div>
 
 <script>
   let messages = [
@@ -263,7 +335,8 @@
     "2026-12-06": "me encanta oler tu pulsera, me hace sentir que estás junto a mí",
     "2026-12-07": "me gustas mucho",
     "2026-12-08": "me encanta cómo te ves hoy, adoro ver lo hermosa que estás y poder pasar al menos un rato contigo",
-    "2026-12-09": "en serio que me gustas mucho"
+    "2026-12-09": "en serio que me gustas mucho",
+    "2026-12-10": {"style": "pergamino", "title": "feliz cumpleaños rojita", "text": "sé que no llevamos mucho de conocernos, pero todas esas aventuras que hemos tenido han sido de lo mejor y me encantan, pasar mi tiempo contigo es de lo mejor, estarte conociendo lo estoy disfrutando mucho y espero poder seguirte conociendo cada vez más!! el viernes te festejo como te mereces :)"}
   };
 
   async function fetchRemoteMessages() {
@@ -373,16 +446,34 @@
     return msg;
   }
 
+  const scrollWrap = document.getElementById("scrollWrap");
+
+  function showScroll(entry, instant = false) {
+    document.getElementById("paperTitle").textContent = entry.title || "";
+    document.getElementById("paperTitle").style.display = entry.title ? "" : "none";
+    document.getElementById("paperText").textContent = entry.text || "";
+    setTimeout(() => { scrollWrap.classList.add("show"); scrollWrap.setAttribute("aria-hidden", "false"); }, instant ? 100 : 700);
+  }
+
   function openBoxVisual(instant = false) {
     box.classList.add("open");
     hint.textContent = "vuelve mañana para otro";
-    revealMessage(todaysMessage, instant);
+    if (todaysMessage && typeof todaysMessage === "object") {
+      if (todaysMessage.style === "pergamino") showScroll(todaysMessage, instant);
+      else revealMessage(todaysMessage.text || "", instant);
+    } else {
+      revealMessage(todaysMessage, instant);
+    }
   }
 
   function closeBoxVisual() {
     box.classList.remove("open");
     message.classList.remove("show");
+    scrollWrap.classList.remove("show");
+    scrollWrap.setAttribute("aria-hidden", "true");
   }
+
+  scrollWrap.addEventListener("click", e => { if (e.target === scrollWrap) closeBoxVisual(); });
 
   async function init() {
     await fetchRemoteMessages();
