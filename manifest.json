@@ -1,0 +1,10 @@
+{
+  "name": "Cajita",
+  "short_name": "Cajita",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e6eef6",
+  "theme_color": "#dce8f2",
+  "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }]
+}
